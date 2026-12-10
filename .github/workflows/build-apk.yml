@@ -61,4 +61,3 @@ jobs:
         with:
           name: smart-calc-apk
           path: smart_calc/build/app/outputs/flutter-apk/app-release.apk
-```
