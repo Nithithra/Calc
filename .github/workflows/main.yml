@@ -1,3 +1,4 @@
+```yaml
 name: Build APK
 
 on:
@@ -8,46 +9,57 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: smart_calc
+
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
       - name: Check project files
         run: |
-          echo "--- files in repo root ---"
+          echo "--- Flutter project files ---"
           ls -la
-          echo "--- every main.dart found ---"
-          find . -name "main.dart" -not -path "./.git/*"
-          test -f lib/main.dart || { echo "lib/main.dart is missing"; exit 1; }
-          test -f lib/engine.dart || { echo "lib/engine.dart is missing"; exit 1; }
-          test -f pubspec.yaml || { echo "pubspec.yaml is missing"; exit 1; }
-          grep -q "Smart Calc" lib/main.dart || { echo "lib/main.dart is not the calculator file"; exit 1; }
+          echo "--- Checking required files ---"
+          test -f lib/main.dart || { echo "main.dart missing"; exit 1; }
+          test -f pubspec.yaml || { echo "pubspec.yaml missing"; exit 1; }
+          test -f lib/engine.dart || { echo "engine.dart missing"; exit 1; }
+          grep -q "Smart Calc" lib/main.dart || { echo "Wrong main.dart file"; exit 1; }
+          echo "All project files found!"
 
-      - uses: actions/setup-java@v4
+      - name: Set up Java
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: subosito/flutter-action@v2
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
 
-      - name: Create Android scaffolding (separate folder)
+      - name: Create Android scaffolding
         run: |
           flutter create --platforms=android --project-name smart_calc --org com.smartcalc /tmp/scaffold
           cp -r /tmp/scaffold/android ./android
           sed -i 's/android:label="[^"]*"/android:label="Smart Calc"/' android/app/src/main/AndroidManifest.xml
 
-      - run: flutter pub get
+      - name: Install dependencies
+        run: flutter pub get
 
-      - name: Run engine tests
+      - name: Run tests
         run: flutter test
         continue-on-error: true
 
       - name: Build release APK
         run: flutter build apk --release
 
-      - uses: actions/upload-artifact@v4
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
         with:
           name: smart-calc-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: smart_calc/build/app/outputs/flutter-apk/app-release.apk
+```
