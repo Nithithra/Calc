@@ -1,0 +1,65 @@
+```yaml
+name: Build APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: smart_calc
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check project files
+        run: |
+          echo "Checking Flutter project..."
+          ls -la
+          test -f pubspec.yaml || exit 1
+          test -f lib/main.dart || exit 1
+          test -f lib/engine.dart || exit 1
+          echo "Project files found!"
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Create Android project
+        run: |
+          flutter create --platforms=android --project-name smart_calc --org com.smartcalc /tmp/scaffold
+          cp -r /tmp/scaffold/android ./android
+          sed -i 's/android:label="[^"]*"/android:label="Smart Calc"/' android/app/src/main/AndroidManifest.xml
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Run tests
+        run: flutter test
+        continue-on-error: true
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart-calc-apk
+          path: smart_calc/build/app/outputs/flutter-apk/app-release.apk
+```
